@@ -92,6 +92,7 @@ export function renderCloseMarkdown(close, { open, git = null, commit = null }, 
   } else if (git) lines.push('Commit: none');
   const tok = formatTokens(close.tokens);
   if (tok) lines.push(`Tokens: ${tok}`);
+  if (close.quota) lines.push(`Quota left: ${close.quota}`);
   // The PNG leads its output with "[run-cards] <status>: <reason>"; here that's the Why: line.
   const summary = close.reason && close.summary[0]?.startsWith(`[run-cards] ${close.status}:`) ? close.summary.slice(1) : close.summary;
   const out = outputStart(summary);

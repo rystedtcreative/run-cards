@@ -14,3 +14,7 @@ A headless run can exit 0 without having done the work. Example: Grok Build with
 - Zero edits on its own does **not** change a pass (review and question prompts legitimately edit nothing); it only adds "no file edits" to a cancelled/blocked reason. A permission denial that didn't stop edits from landing also stays a pass.
 - Non-zero exits stay **FAILED** and timeouts stay **TIMED OUT**. The wrapper's exit code is always the CLI's own, so scripts that check `$?` behave as before; check `run.json` `status` (or the card) to tell a real pass from a cancelled one.
 - For Grok in headless mode, pass `--always-approve` (or `--allow` rules) when the run needs to edit files or run commands.
+
+## Antigravity (agy)
+
+agy skips tool actions that need a permission headless mode can't prompt for and still exits 0, listing them as `denied_actions` in its JSON envelope. run-cards treats those runs as **FAILED** (the card shows the count and the first denied action) and exits **4**, rather than showing PASSED. See [Antigravity](antigravity.md#what-differs-from-the-other-adapters).

@@ -36,6 +36,7 @@ export const SUMMARY_LINE_MAX_CHARS = 2000; // memory bound only; the renderer w
  * @property {number} exitCode          exit code the wrapper will return
  * @property {string|null} signal       terminating signal, if any
  * @property {TokenUsage|null} tokens   null → row omitted
+ * @property {string|null} quota        plan quota line (agy: 5-hour / weekly % left); null → row omitted
  * @property {string[]} summary         masked last-N lines of final output
  * @property {number} durationMs
  * @property {string} endedAt
@@ -95,12 +96,14 @@ function normaliseTokens(tokens) {
 }
 
 export function buildCloseCardFields(
-  { tool, toolName, exitCode, signal = null, timedOut = false, tokens = null, output = '', summaryLines = DEFAULT_SUMMARY_LINES, durationMs = 0, endedAt = new Date(), outcome = null },
+  { tool, toolName, exitCode, signal = null, timedOut = false, tokens = null, output = '', summaryLines = DEFAULT_SUMMARY_LINES, durationMs = 0, endedAt = new Date(), outcome = null, quota = null },
   maskOpts,
 ) {
   const code = Number.isInteger(exitCode) ? exitCode : 1;
   // Exit code decides pass/fail/timeout; an exit-0 run the adapter saw cancelled or blocked
   // gets that status instead of pass. Non-zero exits and timeouts are never reclassified.
+  // An adapter may also force a non-zero exit (e.g. agy skipped denied actions): cli.js passes that code in
+  // and outcome.showReason asks for the reason to be shown on the FAILED card.
   const early = code === 0 && !timedOut && UNFINISHED_STATUSES.includes(outcome?.status) ? outcome.status : null;
   const status = timedOut ? 'timeout' : early ?? (code === 0 ? 'pass' : 'fail');
   return {
@@ -108,10 +111,11 @@ export function buildCloseCardFields(
     tool,
     toolName: toolName || tool,
     status,
-    reason: early && outcome.reason ? maskSecrets(String(outcome.reason), maskOpts) : null,
+    reason: (early || (outcome?.showReason && code !== 0)) && outcome.reason ? maskSecrets(String(outcome.reason), maskOpts) : null,
     exitCode: code,
     signal: signal || null,
     tokens: normaliseTokens(tokens),
+    quota: quota ? truncate(maskSecrets(String(quota), maskOpts), 120) : null,
     summary: summarizeOutput(output, summaryLines, maskOpts),
     durationMs: Math.max(0, Math.round(durationMs)),
     endedAt: new Date(endedAt).toISOString(),

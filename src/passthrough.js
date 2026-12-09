@@ -41,6 +41,43 @@ export class TailBuffer {
   }
 }
 
+/**
+ * Keeps the first limit bytes and the last limit bytes of a stream (the middle is dropped once both are full).
+ * The tail alone lost a JSON envelope printed before a large body, so a run over 4 MB looked like it had no envelope.
+ */
+export class HeadTailBuffer {
+  constructor(limit = DEFAULT_CAPTURE_BYTES) {
+    this.limit = limit;
+    this.head = [];
+    this.headSize = 0;
+    this.tail = new TailBuffer(limit);
+    this.total = 0;
+  }
+
+  push(chunk) {
+    this.total += chunk.length;
+    if (this.headSize < this.limit) {
+      const take = Math.min(this.limit, this.headSize + chunk.length) - this.headSize;
+      this.head.push(chunk.subarray(0, take));
+      this.headSize += take;
+    }
+    this.tail.push(chunk);
+  }
+
+  get truncated() {
+    return this.tail.truncated;
+  }
+
+  toString() {
+    const tail = this.tail.toString();
+    if (!this.tail.truncated) return tail;
+    // Drop the part of the tail that is already in the head.
+    const overlap = Math.max(0, this.headSize + this.tail.size - this.total);
+    const tailBuf = Buffer.concat(this.tail.chunks).subarray(overlap);
+    return Buffer.concat([...this.head, Buffer.from('\n'), tailBuf]).toString('utf8');
+  }
+}
+
 export function signalExitCode(signal) {
   const n = signal && osConstants.signals[signal];
   return n ? 128 + n : 1;
@@ -53,12 +90,14 @@ export function signalExitCode(signal) {
  * @param {object} [o.env]
  * @param {number} [o.timeoutMs]   0/undefined = no timeout
  * @param {number} [o.killGraceMs] SIGTERM → SIGKILL grace period
+ * @param {boolean} [o.holdStdout] capture stdout but don't tee it live (the caller prints a transformed version)
  * @param {boolean} [o.inheritStdio] hand the TTY straight to the child (interactive TUI); no capture
  * @param {NodeJS.WritableStream} [o.stdout] tee target (default process.stdout)
  * @param {NodeJS.WritableStream} [o.stderr] tee target (default process.stderr)
  * @param {number} [o.captureBytes]
  * @param {(child: import('node:child_process').ChildProcess) => void} [o.onSpawn]
  * @returns {Promise<{exitCode:number, signal:string|null, timedOut:boolean, stdout:string, stderr:string,
+ *   stdoutTruncated:boolean,
  *   durationMs:number, spawnError:string|null, captured:boolean}>}
  */
 export function runPassthrough({
@@ -68,13 +107,14 @@ export function runPassthrough({
   timeoutMs = 0,
   killGraceMs = DEFAULT_KILL_GRACE_MS,
   inheritStdio = false,
+  holdStdout = false,
   stdout = process.stdout,
   stderr = process.stderr,
   captureBytes = DEFAULT_CAPTURE_BYTES,
   onSpawn,
 }) {
   const started = Date.now();
-  const outBuf = new TailBuffer(captureBytes);
+  const outBuf = new HeadTailBuffer(captureBytes);
   const errBuf = new TailBuffer(captureBytes);
 
   return new Promise((resolve) => {
@@ -110,7 +150,8 @@ export function runPassthrough({
         }
       });
     };
-    tee(child.stdout, stdout, outBuf);
+    if (holdStdout) child.stdout?.on('data', (chunk) => outBuf.push(chunk));
+    else tee(child.stdout, stdout, outBuf);
     tee(child.stderr, stderr, errBuf);
 
     const finish = (code, signal, spawnError = null) => {
@@ -148,6 +189,7 @@ export function runPassthrough({
       durationMs: Date.now() - started,
       spawnError,
       captured: !inheritStdio,
+      stdoutTruncated: outBuf.truncated,
     };
   }
 }

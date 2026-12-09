@@ -5,6 +5,7 @@ import { basename, join, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { ADAPTERS, getAdapter } from './adapters/index.js';
 import { BinaryNotFoundError } from './discover.js';
+import { UsageError } from './adapters/agy.js';
 import { buildCloseCardFields, buildOpenCardFields, DEFAULT_SUMMARY_LINES, summarizeOutput } from './cards/contract.js';
 import { renderCloseCard, renderOpenCard } from './cards/render.js';
 import { renderCloseMarkdown, renderOpenMarkdown } from './cards/markdown.js';
@@ -25,6 +26,7 @@ Usage:
 Adapters:
   grok      Grok Build (real binary: $GROK_BIN or \`grok\` on PATH, skipping this wrapper)
   claude    Claude Code (real binary: $CLAUDE_BIN or \`claude\` on PATH, skipping this wrapper)
+  agy       Antigravity CLI (real binary: $AGY_BIN or \`agy\` on PATH, skipping this wrapper)
 
 Everything after <adapter> is passed to the real CLI verbatim. stdout/stderr are
 streamed live and the CLI's exit code is returned (124 on timeout).
@@ -54,11 +56,15 @@ Environment:
   CLI_RUN_CARDS_KILL_GRACE_MS  SIGTERM → SIGKILL grace (default 5000)
   CLI_RUN_CARDS_SUMMARY_LINES  output lines on the closing card (default ${DEFAULT_SUMMARY_LINES})
   CLI_RUN_CARDS_VERBOSE        deprecated no-op (paths are announced by default)
-  GROK_BIN / CLAUDE_BIN        explicit path to the real binary
+  GROK_BIN / CLAUDE_BIN / AGY_BIN  explicit path to the real binary
+  RUN_CARDS_AGY_READ_ONLY=1    agy: always run with --mode plan and refuse --dangerously-skip-permissions
+  RUN_CARDS_AGY_PRINT_TIMEOUT  agy: default --print-timeout (default 30m)
+  RUN_CARDS_AGY_USAGE=0        agy: don't run \`agy usage\` after the run for the close card's quota line
 
 Examples:
   run-cards grok -p "fix the failing test" --output-format json
   run-cards claude -p "fix the failing test" --output-format json --effort high
+  run-cards agy -p "fix the failing test" --model gemini-4-neon-high
 `;
 
 function readVersion() {
@@ -127,6 +133,19 @@ export async function main(argv, deps = {}) {
     return SPAWN_FAILURE_EXIT_CODE;
   }
 
+  // Adapter argument preparation (agy: optional read-only mode, force JSON). Runs before the
+  // CLI_RUN_CARDS_DISABLED early return so a refused flag can never reach the CLI.
+  let prep = null;
+  if (adapter.prepareArgs) {
+    try {
+      prep = adapter.prepareArgs(args, { env });
+    } catch (e) {
+      if (!(e instanceof UsageError)) throw e;
+      warn(e.message);
+      return USAGE_EXIT_CODE;
+    }
+  }
+
   const interactiveTty = Boolean((deps.isTTY ?? (process.stdin.isTTY && process.stdout.isTTY)));
   const passOpts = {
     bin,
@@ -138,7 +157,7 @@ export async function main(argv, deps = {}) {
   };
 
   if (truthy(env.CLI_RUN_CARDS_DISABLED)) {
-    const r = await runPassthrough({ ...passOpts, inheritStdio: interactiveTty, timeoutMs: intEnv(env, 'CLI_RUN_CARDS_TIMEOUT_MS', 0) });
+    const r = await runPassthrough({ ...passOpts, ...(prep ? { args: prep.args } : {}), inheritStdio: interactiveTty, timeoutMs: intEnv(env, 'CLI_RUN_CARDS_TIMEOUT_MS', 0) });
     if (r.spawnError) warn(r.spawnError);
     return r.exitCode;
   }
@@ -177,6 +196,7 @@ export async function main(argv, deps = {}) {
     toolName: adapter.displayName,
     binary: bin,
     args: args.map((a) => maskSecrets(a, maskOpts)),
+    effectiveArgs: prep ? prep.args.map((a) => maskSecrets(a, maskOpts)) : null,
     cwd: process.cwd(),
     model: null,
     effort: null,
@@ -228,12 +248,22 @@ export async function main(argv, deps = {}) {
 
   // --- the actual run (full passthrough) ---------------------------------------------------
   const forward = installSignalForwarding(deps.forwardSignals !== false, interactiveTty);
-  const result = await runPassthrough({ ...passOpts, inheritStdio, timeoutMs, onSpawn: forward.attach });
+  const holdStdout = Boolean(prep?.unwrapStdout) && !inheritStdio;
+  const result = await runPassthrough({ ...passOpts, ...(prep ? { args: prep.args } : {}), inheritStdio, holdStdout, timeoutMs, onSpawn: forward.attach });
   forward.detach();
+  if (holdStdout && !result.spawnError) {
+    // The adapter asked the CLI for structured output only for the cards; the caller still gets the plain response.
+    try {
+      out.write(adapter.unwrapStdout(result.stdout));
+    } catch {
+      out.write(result.stdout);
+    }
+  }
   if (result.spawnError) warn(result.spawnError);
 
   // --- closing card (after exit) ------------------------------------------------------------
   const failed = result.exitCode !== 0;
+  let exitCode = result.exitCode;
   let summaryText = '';
   let tokens = null;
   try {
@@ -245,9 +275,19 @@ export async function main(argv, deps = {}) {
   let outcome = null;
   if (result.captured && !result.spawnError && adapter.detectOutcome) {
     try {
-      outcome = adapter.detectOutcome(result.stdout, result.stderr);
+      outcome = adapter.detectOutcome(result.stdout, result.stderr, { exitCode: result.exitCode, timedOut: result.timedOut, stdoutTruncated: Boolean(result.stdoutTruncated) });
     } catch (e) {
       sidecar.errors.push(`detect outcome: ${e.message}`);
+    }
+  }
+  // An adapter can turn an exit-0 run into a failure (agy: denied actions skipped, non-SUCCESS status).
+  if (exitCode === 0 && !result.timedOut && outcome?.failExitCode) exitCode = outcome.failExitCode;
+  let quota = null;
+  if (adapter.afterRun && !result.spawnError) {
+    try {
+      quota = adapter.afterRun({ bin, env, model: parsed.model }) ?? null;
+    } catch (e) {
+      sidecar.errors.push(`after run: ${e.message}`);
     }
   }
   if (result.spawnError) summaryText = result.spawnError;
@@ -257,8 +297,9 @@ export async function main(argv, deps = {}) {
     {
       tool: adapter.id,
       toolName: adapter.displayName,
-      exitCode: result.exitCode,
+      exitCode,
       signal: result.signal,
+      quota,
       timedOut: result.timedOut,
       tokens,
       output: summaryText,
@@ -278,7 +319,8 @@ export async function main(argv, deps = {}) {
   Object.assign(sidecar, {
     status: close.status,
     reason: close.reason,
-    outcome: outcome ? { stopReason: outcome.stopReason, edits: outcome.edits, permissionDenials: outcome.permissionDenials } : null,
+    outcome: outcome ? { stopReason: outcome.stopReason, edits: outcome.edits, permissionDenials: outcome.permissionDenials, ...(outcome.deniedActions != null ? { deniedActions: outcome.deniedActions } : {}) } : null,
+    quota: close.quota,
     commit: commit ? { sha: commit.sha, subject: maskSecrets(commit.subject, maskOpts), count: commit.count } : null,
     exitCode: close.exitCode,
     signal: close.signal,
@@ -308,7 +350,7 @@ export async function main(argv, deps = {}) {
       warn,
     );
   }
-  return result.exitCode;
+  return exitCode;
 }
 
 function safe(fn, sidecar, warn, what = 'run files') {

@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-Both adapters export the same interface (`src/adapters/grok.js`, `src/adapters/claude.js`):
+The adapters export the same interface (`src/adapters/grok.js`, `src/adapters/claude.js`, `src/adapters/agy.js`):
 
 ```js
 {
@@ -13,6 +13,11 @@ Both adapters export the same interface (`src/adapters/grok.js`, `src/adapters/c
   summaryText(stdout, stderr, { failed }) → string,
   detectOutcome(stdout, stderr)  → { status: 'cancelled'|'blocked'|null, reason, stopReason, edits, permissionDenials },
   workDir?(args)                 → dir the CLI works in, or null (Grok: --cwd); used for repo / branch / commit,
+  // optional (used by agy):
+  prepareArgs?(args, { env })    → { args, injected, unwrapStdout, readOnly }  argv actually handed to the CLI; may throw UsageError (exit 2),
+  unwrapStdout?(stdout)          → what to print when prepareArgs asked the CLI for json only for the cards,
+  afterRun?({ bin, env, model }) → short quota line for the close card (never throws, failures ignored),
+  // detectOutcome may also return failExitCode (an exit-0 run becomes FAILED and the wrapper exits with that code) and showReason,
 }
 ```
 

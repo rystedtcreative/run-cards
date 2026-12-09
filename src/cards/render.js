@@ -154,6 +154,12 @@ export function renderCloseCard(f) {
     y += lineHeight(3) + 16;
   }
 
+  if (f.quota) {
+    y = label(c, theme, 'Quota left', y);
+    c.text(clip(f.quota, Math.floor(CONTENT_W / textAdvance(3))), CONTENT_X, y, 3, theme.text);
+    y += lineHeight(3) + 16;
+  }
+
   y = label(c, theme, 'Output', y) + 10;
   const bottom = CARD_HEIGHT - MARGIN - 28;
   const lh = lineHeight(2);

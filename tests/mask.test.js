@@ -77,3 +77,9 @@ test('null/undefined pass through', () => {
   assert.equal(maskSecrets(null), null);
   assert.equal(maskSecrets(undefined), undefined);
 });
+
+test('6. masks Google OAuth client secrets (GOCSPX-)', () => {
+  const out = maskSecrets('client_secret=GOCSPX-EXAMPLEexample0000 and GOCSPX-EXAMPLE-0000-1111', NOENV);
+  assert.ok(!out.includes('EXAMPLEexample') && !out.includes('EXAMPLE-0000-1111'), out);
+  assert.match(out, /GOCSPX-…\[REDACTED\]/);
+});

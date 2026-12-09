@@ -23,6 +23,7 @@ export function runCards(args, env = {}, opts = {}) {
     input: opts.input ?? '',
     cwd: opts.cwd,
     timeout: 20000,
+    maxBuffer: 64 * 1024 * 1024,
   });
   const runsDir = join(dir, 'runs');
   const runs = existsSync(runsDir) ? readdirSync(runsDir).map((d) => join(runsDir, d)) : [];
