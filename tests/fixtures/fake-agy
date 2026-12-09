@@ -1,0 +1,84 @@
+#!/usr/bin/env node
+// Fake `agy` for tests (envelope shapes copied from real agy 1.5.27 runs). Behaviour: FAKE_AGY_MODE.
+// FAKE_AGY_MARKER=<file> → write <file> on start (proves the CLI was / wasn't spawned).
+import fs, { writeFileSync, readFileSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+if (args[0] === 'usage') {
+  if (process.env.FAKE_AGY_USAGE === 'fail') {
+    process.stderr.write('usage: boom\n');
+    process.exit(1);
+  }
+  process.stdout.write(
+    'Gemini Models\tWeekly Limit Remaining\t88%\t2026-12-14T02:34:04Z\n' +
+      'Gemini Models\tFive Hour Limit Remaining\t99%\t2026-12-09T19:41:20Z\n' +
+      'Claude and GPT models\tWeekly Limit Remaining\t100%\t\n' +
+      'Claude and GPT models\tFive Hour Limit Remaining\t100%\t\n',
+  );
+  process.exit(0);
+}
+if (process.env.FAKE_AGY_MARKER) writeFileSync(process.env.FAKE_AGY_MARKER, 'ran\n');
+const mode = process.env.FAKE_AGY_MODE || 'pass';
+const usage = { input_tokens: 9861, output_tokens: 21, thinking_tokens: 19, cache_read_tokens: 0, total_tokens: 9882 };
+const env = (o) => JSON.stringify({ conversation_id: 'c0ffee00-0000-4000-8000-000000000000', num_turns: 1, duration_seconds: 2.7, usage, ...o }) + '\n';
+const wantsJson = args.includes('json');
+const plain = (text) => process.stdout.write(wantsJson ? env({ status: 'SUCCESS', response: text }) : text);
+
+switch (mode) {
+  case 'pass':
+    plain('OK\n');
+    break;
+  case 'args':
+    process.stdout.write(JSON.stringify(args) + '\n');
+    break;
+  case 'stdin':
+    process.stdout.write('stdin:' + readFileSync(0, 'utf8'));
+    break;
+  case 'denied':
+    process.stdout.write(env({ status: 'SUCCESS', response: '', denied_actions: [{ action: 'command', display_name: 'Bash' }, { action: 'write_file', target: '/etc/hosts' }] }));
+    process.stderr.write('jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for\n');
+    break;
+  case 'denied-empty':
+    process.stdout.write(env({ status: 'SUCCESS', response: 'fine', denied_actions: [] }));
+    break;
+  case 'timeout':
+    process.stderr.write('AGY_ERROR {"code":"print_timeout","message":"print timeout of 30m exceeded"}\n');
+    process.stdout.write(env({ status: 'ERROR', response: '', error: 'print timeout of 30m exceeded' }));
+    process.exit(3);
+    break;
+  case 'auth':
+    process.stderr.write('Authentication required. Please visit the URL to log in:\n  https://accounts.google.com/o/oauth2/auth?x=1\nerror: authentication failed or timed out\n');
+    process.stdout.write(env({ status: 'ERROR', response: '', error: 'authentication failed or timed out', usage: { input_tokens: 0, output_tokens: 0, thinking_tokens: 0, cache_read_tokens: 0, total_tokens: 0 } }));
+    process.exit(1);
+    break;
+  case 'status-error':
+    process.stdout.write(env({ status: 'CANCELED', response: '', error: 'turn canceled' }));
+    break;
+  case 'stream':
+    process.stdout.write(JSON.stringify({ event: 'init', init: { cwd: '/x' } }) + '\n');
+    process.stdout.write(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: 'streamed OK\n', usage } }) + '\n');
+    break;
+  case 'camel-denied':
+    process.stdout.write(env({ status: 'SUCCESS', response: 'x', deniedActions: { action: 'command', display_name: 'Bash' } }));
+    break;
+  case 'scalar-denied':
+    process.stdout.write(env({ status: 'SUCCESS', response: 'x', denied_actions: 'command Bash' }));
+    break;
+  case 'secret':
+    plain('key AIzaSyEXAMPLE-NOT-A-REAL-KEY-0000000000 and token ' + (process.env.MY_SECRET_TOKEN || '') + '\n');
+    break;
+  case 'huge-env-end':
+  case 'huge-env-start':
+  case 'huge-no-env': {
+    const chunk = Buffer.alloc(1024 * 1024, 'x');
+    const filler = () => { for (let k = 0; k < 6; k++) fs.writeSync(1, chunk); fs.writeSync(1, '\n'); };
+    const envelope = env({ status: 'SUCCESS', response: 'big OK\n' });
+    if (mode === 'huge-env-start') { fs.writeSync(1, envelope); filler(); }
+    else if (mode === 'huge-env-end') { filler(); fs.writeSync(1, envelope); }
+    else filler();
+    break;
+  }
+  default:
+    process.exit(9);
+}
+process.exit(0);

@@ -25,9 +25,9 @@ const output = [
   'Done.',
 ].join('\n');
 
-for (const tool of ['grok', 'claude']) {
-  const toolName = tool === 'grok' ? 'Grok Build' : 'Claude Code';
-  const open = buildOpenCardFields({ tool, toolName, model: tool === 'grok' ? 'grok-4.6' : 'claude-opus-5-5', effort: 'high', prompt }, { env: {} });
+for (const tool of ['grok', 'claude', 'agy']) {
+  const toolName = { grok: 'Grok Build', claude: 'Claude Code', agy: 'Antigravity' }[tool];
+  const open = buildOpenCardFields({ tool, toolName, model: { grok: 'grok-4.6', claude: 'claude-opus-5-5', agy: 'gemini-4-neon-high' }[tool], effort: 'high', prompt }, { env: {} });
   const git = { repo: 'acme/widgets', branch: 'fix/flaky-users-test' };
   writeFileSync(new URL(`${tool}-open.png`, out), renderOpenCard(open));
   writeFileSync(new URL(`${tool}-open.md`, out), renderOpenMarkdown(open, { git }, { env: {} }));
@@ -39,7 +39,7 @@ for (const tool of ['grok', 'claude']) {
     const outcome = outcomes[status] ?? null;
     const text = outcome ? `[run-cards] ${status}: ${outcome.reason}\n${output}` : output;
     const close = buildCloseCardFields(
-      { tool, toolName, exitCode, timedOut, outcome, tokens: status === 'pass' ? { input: 48210, output: 1893, total: 50103 } : null, output: text, durationMs: 94_000 },
+      { tool, toolName, exitCode, timedOut, outcome, tokens: status === 'pass' ? { input: 48210, output: 1893, total: 50103 } : null, quota: tool === 'agy' && status === 'pass' ? '5h 99% · weekly 88%' : null, output: text, durationMs: 94_000 },
       { env: {} },
     );
     const commit = status === 'pass' ? { sha: '0b78c8f', subject: 'fix(tests): await server.listen before the first request', count: 1 } : null;

@@ -15,3 +15,7 @@
 | `GROK_BIN` | discovered | Path to the real `grok` (else first `grok` on PATH that isn't this wrapper) |
 | `CLAUDE_BIN` | discovered | Path to the real `claude` (else first `claude` on PATH that isn't this wrapper) |
 | `ANTHROPIC_MODEL` / `CLAUDE_CONFIG_DIR` | unset | Read (never set) by the Claude adapter to fill the Model / Effort rows when no flag is given |
+| `AGY_BIN` | discovered | Path to the real `agy` (else first `agy` on PATH that isn't this wrapper) |
+| `RUN_CARDS_AGY_PRINT_TIMEOUT` | `30m` | agy: `--print-timeout` added to headless runs that don't set one |
+| `RUN_CARDS_AGY_USAGE` | on | agy: `0` skips the `agy usage` call that fills the closing card's quota line |
+| `RUN_CARDS_AGY_READ_ONLY` | unset | agy: `1` = always run with `--mode plan` and refuse `--dangerously-skip-permissions` (exit 2). See [Antigravity](antigravity.md) |

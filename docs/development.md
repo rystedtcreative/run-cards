@@ -4,11 +4,11 @@
 
 ```bash
 npm test           # node --test, no install needed
-npm run preview    # writes sample grok/claude open + close cards (PNG for every status, plus .md) to ./preview/ (git-ignored; README copies live in docs/screenshots/)
+npm run preview    # writes sample grok/claude/agy open + close cards (PNG for every status, plus .md) to ./preview/ (git-ignored; README copies live in docs/screenshots/)
 npm run font       # rebuilds src/cards/font-atlas.json (needs python3 + pillow + fonttools)
 ```
 
-The tests use `tests/fixtures/fake-grok` (modes: pass / fail / json / claude-json / grok-cancelled-json / grok-stream-blocked / grok-stream-edited / claude-denied / claude-stream-denied / claude-max-turns / commit / hang / slow / stdin / args / signal; `FAKE_GROK_MARKER=<file>` records that it was started) as both `GROK_BIN` and `CLAUDE_BIN`, so they never call the real Grok or Claude APIs.
+The tests use `tests/fixtures/fake-grok` (modes: pass / fail / json / claude-json / grok-cancelled-json / grok-stream-blocked / grok-stream-edited / claude-denied / claude-stream-denied / claude-max-turns / commit / hang / slow / stdin / args / signal; `FAKE_GROK_MARKER=<file>` records that it was started) as both `GROK_BIN` and `CLAUDE_BIN`, and `tests/fixtures/fake-agy` (modes: pass / args / stdin / denied / timeout / auth / stream / secret / huge-* …; `FAKE_AGY_MARKER=<file>`) as `AGY_BIN`, so they never call the real Grok, Claude or Antigravity APIs. Fixture keys are obviously synthetic.
 
 ## Font & logos
 
@@ -18,7 +18,7 @@ The tests use `tests/fixtures/fake-grok` (modes: pass / fail / json / claude-jso
 - Rebuild the atlas (only needed if you change sizes, weights, characters or the font): `pip install pillow fonttools`, then `npm run font`.
 - Characters outside the atlas are folded before drawing (smart quotes → ASCII, `✓` → `v`, …, else `?`). See `toCardText` in `src/cards/render.js`.
 
-**Logos: official vendor marks.** `assets/logos/grok.png` and `assets/logos/claude.png` are the official Grok (xAI) and Claude (Anthropic) logos. They're used only to identify which CLI produced a card, and this project claims no ownership of those trademarks (see [`assets/logos/README.md`](../assets/logos/README.md)). `src/cards/logo.js` decodes them with the built-in PNG decoder (`src/cards/png.js`), area-resamples them to tile size, and clips them to a rounded tile whose colour and padding come from `logo` in `src/cards/themes.js`.
+**Logos: official vendor marks.** `assets/logos/grok.png`, `assets/logos/claude.png` and `assets/logos/agy.png` are the official Grok (xAI), Claude (Anthropic) and Antigravity (Google) logos. They're used only to identify which CLI produced a card, and this project claims no ownership of those trademarks (see [`assets/logos/README.md`](../assets/logos/README.md) and [`assets/logos/NOTICE`](../assets/logos/NOTICE)). `src/cards/logo.js` decodes them with the built-in PNG decoder (`src/cards/png.js`), area-resamples them to tile size, and clips them to a rounded tile whose colour and padding come from `logo` in `src/cards/themes.js`.
 
 ## Layout
 
@@ -34,6 +34,7 @@ src/git-info.js            repo / branch / new-commit lookup for the .md cards
 src/run-dir.js             run directory, cards, sidecar, latest.json
 src/adapters/grok.js       Grok Build adapter
 src/adapters/claude.js     Claude Code adapter
+src/adapters/agy.js        Antigravity CLI adapter (argument preparation, denied_actions, quota line)
 src/cards/contract.js      OpenCardFields / CloseCardFields builders (shared contract)
 src/cards/render.js        card layout → PNG (swap this seam for sharp/resvg later if wanted)
 src/cards/markdown.js      open.md / close.md text cards for text-only rooms
@@ -41,10 +42,10 @@ src/cards/canvas.js        rasterizer: SDF shapes, atlas text, image blits
 src/cards/png.js           PNG encoder + decoder + resampler
 src/cards/font.js          Fira Code atlas loader (font-atlas.json is generated + committed)
 src/cards/{logo,themes}.js official logo tiles, brand themes
-assets/logos/              grok.png, claude.png (official marks) + README.md
+assets/logos/              grok.png, claude.png, agy.png (official marks) + README.md + NOTICE
 assets/fonts/              FiraCode-VariableFont_wght.ttf + OFL.txt
 scripts/                   install.sh (install/update), build-font-atlas.py (npm run font), preview-cards.js (npm run preview)
-tests/                     node:test suites + fixtures/fake-grok (doubles as fake claude)
+tests/                     node:test suites + fixtures/fake-grok (doubles as fake claude), fixtures/fake-agy
 ```
 
 ## Out of scope (v1)

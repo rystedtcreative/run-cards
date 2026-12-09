@@ -5,7 +5,7 @@
 ## Requirements
 
 - Node.js ≥ 18.17 (tested on 20.x)
-- The real CLI installed, e.g. `grok` at `~/.grok/bin/grok` and/or `claude` (Claude Code ≥ 2.1)
+- The real CLI installed, e.g. `grok` at `~/.grok/bin/grok` `claude` (Claude Code ≥ 2.1) and/or `agy` (Antigravity CLI ≥ 1.5.12)
 
 ## Install
 

@@ -4,7 +4,7 @@
 
 Before anything lands on a card, in `run.json` or in `latest.json`, the wrapper masks:
 
-- vendor keys: `sk-ant-…`, `sk-…`, `xai-…`, `ghp_/gho_/…`, `github_pat_…`, `glpat-…`, `xox?-…`, Stripe, `AIza…`, AWS `AKIA/ASIA…`, `npm_…`, `hf_…`
+- vendor keys: `sk-ant-…`, `sk-…`, `xai-…`, `ghp_/gho_/…`, `github_pat_…`, `glpat-…`, `xox?-…`, Stripe, `AIza…`, Google OAuth client secrets (`GOCSPX-…`), AWS `AKIA/ASIA…`, `npm_…`, `hf_…`
 - JWTs, `Bearer/Basic/Token …` headers, `scheme://user:pass@host` credentials, PEM private key blocks
 - `key=value` / `"key": "value"` where the key looks secret (`api_key`, `token`, `secret`, `password`, `credential`, `private_key`, `access_key`, `authorization`, …)
 - long high-entropy blobs (hex SHAs are left alone)

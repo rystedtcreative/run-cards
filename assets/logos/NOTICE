@@ -1,0 +1,21 @@
+Third-party marks in this directory
+===================================
+
+agy.png
+
+  Antigravity and the Google Antigravity icon are trademarks of Google LLC.
+
+  The file is the unmodified "Icon - full color" PNG (540 x 540) from Google's Antigravity
+  press assets page, https://antigravity.google/press/ :
+  https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png
+
+  It is included only so run-cards can show which tool produced a run card (nominative use).
+  It is not covered by this project's MIT license, and its inclusion does not mean Google
+  endorses, sponsors or is affiliated with this project. If you redistribute run-cards, follow
+  Google's brand terms (https://about.google/brand-resource-center/brand-terms/) for this file
+  or replace it with your own image (see assets/logos/README.md).
+
+grok.png, claude.png
+
+  Marks of xAI and Anthropic respectively; same nominative use, same disclaimer. All rights
+  belong to their owners.

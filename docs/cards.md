@@ -16,6 +16,11 @@ Sample opening and closing cards for a passing run. `npm run preview` regenerate
 ![Claude open card](screenshots/claude-open.png)
 ![Claude close card (PASSED)](screenshots/claude-close-pass.png)
 
+### Antigravity
+
+![Antigravity open card](screenshots/agy-open.png)
+![Antigravity close card (PASSED)](screenshots/agy-close-pass.png)
+
 ## Where cards go
 
 ```
@@ -91,15 +96,15 @@ Set `CLI_RUN_CARDS_RUN_ID=<id>` to decide the run directory up front: the run go
 
 ### Cards
 
-Both cards are 1200×630 PNGs. The left column always has the tool's official logo in a rounded tile, the wordmark (GROK BUILD / CLAUDE CODE) and "RUN CARD".
+Both cards are 1200×630 PNGs. The left column always has the tool's official logo in a rounded tile, the wordmark (GROK BUILD / CLAUDE CODE / ANTIGRAVITY) and "RUN CARD".
 
 **Opening card** (written before the CLI starts):
 
 | Field | Source |
 |-------|--------|
 | RUN STARTED pill | always |
-| Model | Grok: `-m/--model`, else `[models] default` in `~/.grok/config.toml`. Claude: `--model`, else `$ANTHROPIC_MODEL`, else `model` in `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`). Else "default" |
-| Effort | Grok: `--reasoning-effort/--effort` or config. Claude: `--effort`, else `effortLevel` in settings.json. **Row omitted if unknown** |
+| Model | Grok: `-m/--model`, else `[models] default` in `~/.grok/config.toml`. Claude: `--model`, else `$ANTHROPIC_MODEL`, else `model` in `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`). Antigravity: `--model`, else `model` in `~/.gemini/antigravity-cli/settings.json`. Else "default" |
+| Effort | Grok: `--reasoning-effort/--effort` or config. Claude: `--effort`, else `effortLevel` in settings.json. Antigravity: `--effort`, else the `-low/-medium/-high/-xhigh` suffix of the model. **Row omitted if unknown** |
 | Prompt | whitespace-collapsed, secret-masked, wrapped and truncated with "…". Claude `-p` with no positional prompt shows "(prompt on stdin)" |
 | started | UTC start time |
 
@@ -109,8 +114,9 @@ Both cards are 1200×630 PNGs. The left column always has the tool's official lo
 |-------|--------|
 | Status pill | PASSED (exit 0) / FAILED / TIMED OUT / CANCELLED / BLOCKED, plus exit code, signal (if any) and duration |
 | Tokens | in / out / total, **only when the CLI reports them** (structured output); row omitted otherwise |
+| Quota left | Antigravity only: 5-hour and weekly quota from `agy usage`; row omitted when unavailable |
 | Output | first ~12 lines (configurable) of the final response, word-wrapped (or raw stdout), secret-masked. On failure, stderr is appended so the error shows up |
 
 Bot names and ticket ids are deliberately not shown.
 
-Themes: **Grok** is a dark charcoal card with light text and the black-on-white Grok mark. **Claude** is a warm cream card with the cream-on-terracotta Claude mark. Render sample cards for both tools to `./preview/` with `npm run preview`, or see [Card examples](cards.md#card-examples).
+Themes: **Grok** is a dark charcoal card with light text and the black-on-white Grok mark. **Claude** is a warm cream card with the cream-on-terracotta Claude mark. **Antigravity** is a light blue-white card with Google's full-colour Antigravity icon (see [`assets/logos/README.md`](../assets/logos/README.md)). Render sample cards for all tools to `./preview/` with `npm run preview`, or see [Card examples](cards.md#card-examples).

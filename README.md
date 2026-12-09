@@ -2,13 +2,13 @@
 
 **You started a coding run and walked away. run-cards gives you a card when it starts and an honest one when it ends, so you know whether it really finished and can share its progress with anyone.**
 
-Built for Grok Bot: Grok Bot agents hand coding runs to Grok Build or Claude Code through run-cards, which saves Grok Bot usage and lets you pick the model for each run, then post the opening and closing cards as images in the Grok Bot chat. It also works as a plain CLI wrapper anywhere.
+Built for Grok Bot: Grok Bot agents hand coding runs to Grok Build, Claude Code or Antigravity through run-cards, which saves Grok Bot usage and lets you pick the model for each run, then post the opening and closing cards as images in the Grok Bot chat. It also works as a plain CLI wrapper anywhere.
 
 ![An opening card (RUN STARTED) and a closing card (PASSED, 26m 8s, 7.6M tokens) from a Grok Build run](docs/img/hero-open-to-pass.png)
 
-Put `run-cards` in front of a Grok Build or Claude Code command. The CLI runs exactly as it normally would. Before the run starts you get an **opening card** (tool, model, effort, prompt). When it ends you get a **closing card** (how it ended, how long it took, tokens, the start of the output). Each card is a 1200×630 PNG plus a short Markdown version for text-only chats.
+Put `run-cards` in front of a Grok Build, Claude Code or Antigravity (`agy`) command. The CLI runs exactly as it normally would. Before the run starts you get an **opening card** (tool, model, effort, prompt). When it ends you get a **closing card** (how it ended, how long it took, tokens, the start of the output). Each card is a 1200×630 PNG plus a short Markdown version for text-only chats.
 
-The Grok and Claude logos appear on cards only to show which tool ran. They belong to their owners. **Not affiliated with xAI or Anthropic, and not an official Grok Bot product.**
+The Grok, Claude and Antigravity logos appear on cards only to show which tool ran. They belong to their owners (Antigravity and its logo are trademarks of Google LLC). **Not affiliated with xAI, Anthropic or Google, and not an official Grok Bot product.**
 
 ## Built for Grok Bot
 
@@ -26,11 +26,11 @@ Why hand coding runs from Grok Bot to a CLI at all?
 - **Nothing changes for the CLI.** Live output and the exit code pass straight through. Scripts that check `$?` keep working.
 - **Timeouts still get a closing card.** If a run hangs, you get a TIMED OUT card instead of silence.
 - **Secrets stay off the cards.** API keys, tokens and passwords are masked on the cards and in the run record.
-- **No dependencies.** Node.js and the CLI you already use. No native builds. 145 tests.
+- **No dependencies.** Node.js and the CLI you already use. No native builds. 178 tests.
 
 ## Quick start
 
-You need Node.js 18.17 or newer and `grok` and/or `claude` installed.
+You need Node.js 18.17 or newer and `grok`, `claude` and/or `agy` installed.
 
 **1. Get it onto your PATH**
 
@@ -44,6 +44,7 @@ ln -s ~/src/run-cards/bin/run-cards ~/.local/bin/run-cards
 ```bash
 run-cards grok -p "fix the failing test in tests/api" --output-format json
 run-cards claude -p "fix the failing test in tests/api" --output-format json
+run-cards agy -p "fix the failing test in tests/api" --model gemini-4-neon-high
 ```
 
 (`--output-format json` is optional. It's what puts token counts on the closing card.)
@@ -89,6 +90,7 @@ Closing cards also show the exit code, duration, tokens (when the CLI reports th
 
 - [Install options](docs/install.md): PATH setup, `npm link`, `scripts/install.sh`, transparent `grok` / `claude` aliases
 - [Usage](docs/usage.md): flags, running headless, exit codes, interactive mode
+- [Antigravity (agy)](docs/antigravity.md): how the adapter works, outcomes, quota line, optional read-only mode
 - [Cards and output files](docs/cards.md): card fields, Markdown cards, where files go, the stderr path-line format, run ids, `run.json`
 - [How BLOCKED and CANCELLED are detected](docs/outcomes.md)
 - [Configuration](docs/configuration.md): environment variables
@@ -98,4 +100,4 @@ Closing cards also show the exit code, duration, tokens (when the CLI reports th
 
 ## License
 
-[MIT](LICENSE). Fira Code is under the SIL Open Font License ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)). The Grok and Claude logos are trademarks of their owners; see [`assets/logos/README.md`](assets/logos/README.md).
+[MIT](LICENSE). Fira Code is under the SIL Open Font License ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)). The Grok, Claude and Antigravity logos are trademarks of their owners (Antigravity: Google LLC), used only to identify the tool; see [`assets/logos/README.md`](assets/logos/README.md) and [`assets/logos/NOTICE`](assets/logos/NOTICE).

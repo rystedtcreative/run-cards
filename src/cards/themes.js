@@ -33,6 +33,21 @@ export const THEMES = {
     blocked: '#c2410c',
     pillInk: '#ffffff',
   },
+  agy: {
+    wordmark: 'ANTIGRAVITY',
+    outer: '#e6ecfa',
+    panel: '#fbfcff',
+    divider: '#d3dcf0',
+    text: '#1b2233',
+    muted: '#5f6b85',
+    logo: { tile: '#ffffff', inset: 0 }, // official Google Antigravity mark, see assets/logos/README.md
+    pass: '#1e8e3e',
+    fail: '#d93025',
+    timeout: '#b06000',
+    cancelled: '#5f6368',
+    blocked: '#c5221f',
+    pillInk: '#ffffff',
+  },
 };
 
 export function themeFor(tool) {

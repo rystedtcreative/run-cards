@@ -5,7 +5,7 @@ import { roundRectSdf } from './canvas.js';
 import { decodePng } from './png.js';
 import { themeFor } from './themes.js';
 
-const LOGO_FILES = { grok: 'grok.png', claude: 'claude.png' };
+const LOGO_FILES = { grok: 'grok.png', claude: 'claude.png', agy: 'agy.png' };
 const cache = new Map();
 
 /** Decoded RGBA for a tool's logo (cached per process). */
